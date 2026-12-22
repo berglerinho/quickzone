@@ -35,13 +35,17 @@ input { background: #101014; color: inherit; border: 1px solid #29292f; text-ali
   </div>
 </main>
 <script>
-const DATEN = "MaGNjlGNzB4xFW0g6t76eZJTw4LYtqfZOmM1YJFUN8MuIEcMlBcZK6Nj115fiNHoGNYeKIVSKGVQiIKMMzRpkyzJlDlHY51MPjXc0Pn1LL0jHfnsEWWxb+dOKekrkU5oAY0sUQceiU6JxfS51C2q0zLhwfguWWnq3wbs7Sb3eH6nx6DCbY7TSXIIUm3DYURkBVW3p1v05cIcxMsFViYi8FJ1T1QchtFCK8ByWNZ5Eq27my7RaGcIG1gJ+VjhBEr2ZaO2HnbX";
+const KARTEN = ["BGtCd1bXKHrRlshRfOtCGYdr9c5SHEETNa6Jv4NNqfxTEEEveqGmxV8glPz9vNKBcfb315IqbsB5RermCzQ5voczpeP3zLsWytwIKwQfYFAnnwtmPZKdyuxHWCuh270kPMdMW+apTTriUKN6e0YcbCOVyUoVGB6oPCyQoWN2Qjy4QBZQlaxrCbfh59I6zmtD79yWXOXbPyQGqn/jqRkCAury6nDDGyACl/3IOW4ECR4TwOUi5Ht5kT24dkFAk5pmYQKoBQbc","HzwNDtMaC+sDyTiifB/0sPl1RTqn4OWZFVGeo7+JlUGnFxC4m6kXpFDY3s4a6eK6ct7pzKqrvgnjHbIXIwMBb4SEiB4trFNDwp6QV0Xui3d2eQ0tIvOOFLSuYK1y3YhFy3CHYYh2Eq0I1MveHjTuKmydgWGzM0uooPjGs/8NRff7ntnDsXx8BSKdKdp5ya6IYuVcKLajw6WKX6Z3MNQFDfhUwtxN/rsL+9Q2cPHPLvfKBbtbnora75z2a88i710k"];
 const form = document.querySelector("form"), karte = document.querySelector("#karte");
-async function oeffne(passwort) {
-  const b = Uint8Array.from(atob(DATEN), c => c.charCodeAt(0));
+async function entschluessle(daten, passwort) {
+  const b = Uint8Array.from(atob(daten), c => c.charCodeAt(0));
   const basis = await crypto.subtle.importKey("raw", new TextEncoder().encode(passwort), "PBKDF2", false, ["deriveKey"]);
   const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b.slice(0, 16), iterations: 600000 }, basis, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-  const { name, vcf } = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(16, 28) }, key, b.slice(28))));
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(16, 28) }, key, b.slice(28))));
+}
+// Jedes Passwort passt nur zu einer Karte.
+async function oeffne(passwort) {
+  const { name, vcf } = await Promise.any(KARTEN.map(d => entschluessle(d, passwort)));
   karte.querySelector("h2").textContent = name;
   karte.querySelector("a").href = URL.createObjectURL(new Blob([vcf], { type: "text/vcard" }));
   form.hidden = true;
